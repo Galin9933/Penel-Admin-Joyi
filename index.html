@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Admin - JoyiNovel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        [v-cloak] { display: none; }
+        .sidebar-link { transition: background-color 0.2s, color 0.2s; }
+        .sidebar-link.active { background-color: #ec4899; color: white; }
+        .sidebar-link:not(.active):hover { background-color: #fce7f3; color: #db2777; }
+        .modal { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .modal-content { animation: slideUp 0.3s ease-in-out; }
+        @keyframes slideUp { from { transform: translateY(20px) scale(0.95); } to { transform: translateY(0) scale(1); } }
+    </style>
+</head>
+<body class="bg-slate-100">
+
+    <!-- Container Utama Vue App -->
+    <div id="admin-app" v-cloak>
+
+        <!-- Layar Login Admin -->
+        <div v-if="!isAdmin" id="auth-container" class="min-h-screen flex items-center justify-center p-4">
+            <div class="w-full max-w-sm">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl font-bold text-pink-600">JoyiNovel</h1>
+                    <p class="text-slate-600 mt-1">Panel Admin</p>
+                </div>
+                <div v-if="authChecked && !currentUser" id="login-form" class="bg-white shadow-xl rounded-lg px-8 pt-6 pb-8">
+                     <div class="mb-4">
+                        <label class="block text-slate-700 text-sm font-bold mb-2" for="email">Email</label>
+                        <input class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-slate-700 leading-tight focus:outline-none focus:ring-2 focus:ring-pink-400" id="email" type="email" placeholder="admin@example.com" v-model="loginForm.email">
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-slate-700 text-sm font-bold mb-2" for="password">Password</label>
+                        <input class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-slate-700 mb-3 leading-tight focus:outline-none focus:ring-2 focus:ring-pink-400" id="password" type="password" placeholder="******************" v-model="loginForm.password">
+                    </div>
+                    <p v-if="loginForm.error" class="text-red-500 text-xs italic mb-4 text-center">{{ loginForm.error }}</p>
+                    <div class="flex items-center justify-between">
+                        <button @click="handleLogin" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-bold py-2 px-4 rounded-lg focus:outline-none focus:shadow-outline" type="button">
+                            Masuk
+                        </button>
+                    </div>
+                </div>
+                 <div v-else-if="authChecked && currentUser && !isAdmin" class="text-center p-8 bg-white rounded-lg shadow-xl">
+                    <i data-lucide="ban" class="w-16 h-16 text-red-500 mx-auto"></i>
+                    <h2 class="text-xl font-bold mt-4">Akses Ditolak</h2>
+                    <p class="text-slate-500 mt-2">Anda tidak memiliki hak akses untuk halaman ini.</p>
+                    <button @click="handleLogout" class="mt-6 w-full bg-slate-500 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-lg">Keluar</button>
+                </div>
+                 <div v-else class="text-center p-8">
+                    <p class="animate-pulse text-slate-500">Memeriksa autentikasi...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Admin Utama -->
+        <div v-if="isAdmin" id="panel-container" class="flex h-screen bg-slate-100">
+            <!-- Sidebar -->
+            <aside class="w-64 bg-white shadow-md flex-shrink-0 flex flex-col">
+                <div class="h-16 flex items-center justify-center border-b">
+                    <h1 class="text-2xl font-bold text-pink-600">Admin</h1>
+                </div>
+                <nav class="flex-grow p-4 space-y-2">
+                    <a href="#dashboard" @click="setView('dashboard')" class="sidebar-link flex items-center gap-3 px-4 py-2 rounded-lg" :class="{ 'active': currentView === 'dashboard' }">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Dasbor</span>
+                    </a>
+                    <a href="#users" @click="setView('users')" class="sidebar-link flex items-center gap-3 px-4 py-2 rounded-lg" :class="{ 'active': currentView === 'users' }">
+                        <i data-lucide="users" class="w-5 h-5"></i><span>Pengguna</span>
+                    </a>
+                    <a href="#novels" @click="setView('novels')" class="sidebar-link flex items-center gap-3 px-4 py-2 rounded-lg" :class="{ 'active': currentView === 'novels' }">
+                        <i data-lucide="book-copy" class="w-5 h-5"></i><span>Novel</span>
+                    </a>
+                    <a href="#finance" @click="setView('finance')" class="sidebar-link flex items-center gap-3 px-4 py-2 rounded-lg" :class="{ 'active': currentView === 'finance' }">
+                        <i data-lucide="wallet" class="w-5 h-5"></i><span>Keuangan</span>
+                    </a>
+                    <a href="#settings" @click="setView('settings')" class="sidebar-link flex items-center gap-3 px-4 py-2 rounded-lg" :class="{ 'active': currentView === 'settings' }">
+                        <i data-lucide="settings" class="w-5 h-5"></i><span>Pengaturan</span>
+                    </a>
+                </nav>
+                <div class="p-4 border-t">
+                     <button @click="handleLogout" class="w-full sidebar-link flex items-center gap-3 px-4 py-2 rounded-lg text-slate-600">
+                        <i data-lucide="log-out" class="w-5 h-5"></i><span>Keluar</span>
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Konten Utama -->
+            <main class="flex-1 overflow-y-auto hide-scrollbar p-8">
+                <!-- View: Dasbor -->
+                <div v-if="currentView === 'dashboard'" id="view-dashboard">
+                    <h1 class="text-3xl font-bold text-slate-800 mb-6">Dasbor</h1>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-white p-6 rounded-xl shadow-sm"><p class="text-sm text-slate-500">Total Pengguna</p><p class="text-3xl font-bold mt-1">{{ stats.totalUsers }}</p></div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm"><p class="text-sm text-slate-500">Total Novel</p><p class="text-3xl font-bold mt-1">{{ stats.totalNovels }}</p></div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm"><p class="text-sm text-slate-500">Total Penulis</p><p class="text-3xl font-bold mt-1">{{ stats.totalWriters }}</p></div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm"><p class="text-sm text-slate-500">Pemasukan Platform (Est.)</p><p class="text-3xl font-bold mt-1 text-green-600">Rp {{ (finance.platformCoinRevenue).toLocaleString('id-ID') }}</p></div>
+                    </div>
+                     <!-- Daftar Aktivitas Terbaru (Contoh) -->
+                    <div class="mt-8 bg-white p-6 rounded-xl shadow-sm">
+                        <h2 class="text-xl font-bold text-slate-700 mb-4">Aktivitas Terbaru</h2>
+                        <ul class="space-y-3">
+                            <li v-for="novel in recentNovels" class="flex items-center justify-between p-2 rounded-md hover:bg-slate-50">
+                                <div>
+                                    <p class="font-semibold">{{ novel.title }}</p>
+                                    <p class="text-xs text-slate-500">oleh {{ novel.authorPenName || novel.author }}</p>
+                                </div>
+                                <span class="text-xs text-slate-400">{{ formatTimestamp(novel.createdAt) }}</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- View: Pengguna -->
+                <div v-if="currentView === 'users'" id="view-users">
+                    <h1 class="text-3xl font-bold text-slate-800 mb-6">Manajemen Pengguna</h1>
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-4"><input type="text" v-model="userSearchQuery" placeholder="Cari pengguna berdasarkan nama pena atau email..." class="w-full p-2 border rounded-md"></div>
+                        <table class="w-full text-sm text-left text-slate-500">
+                            <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">Nama Pena</th>
+                                    <th scope="col" class="px-6 py-3">Email</th>
+                                    <th scope="col" class="px-6 py-3">Role</th>
+                                    <th scope="col" class="px-6 py-3">Koin Emas</th>
+                                    <th scope="col" class="px-6 py-3">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="user in filteredUsers" :key="user.id" class="bg-white border-b hover:bg-slate-50">
+                                    <td class="px-6 py-4 font-medium text-slate-900">{{ user.penName }}</td>
+                                    <td class="px-6 py-4">{{ user.email }}</td>
+                                    <td class="px-6 py-4 capitalize">{{ user.role }}</td>
+                                    <td class="px-6 py-4 font-semibold">{{ user.balance ? user.balance.gold || 0 : 0 }}</td>
+                                    <td class="px-6 py-4">
+                                        <button @click="openUserEditModal(user)" class="font-medium text-pink-600 hover:underline mr-4">Edit</button>
+                                        <button @click="openAdHistoryModal(user)" class="font-medium text-sky-600 hover:underline">Riwayat Iklan</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                 <!-- View: Novel -->
+                <div v-if="currentView === 'novels'" id="view-novels">
+                    <h1 class="text-3xl font-bold text-slate-800 mb-6">Manajemen Novel</h1>
+                     <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="p-4"><input type="text" v-model="novelSearchQuery" placeholder="Cari novel berdasarkan judul atau penulis..." class="w-full p-2 border rounded-md"></div>
+                        <table class="w-full text-sm text-left text-slate-500">
+                            <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                                <tr>
+                                    <th scope="col" class="px-6 py-3">Judul</th>
+                                    <th scope="col" class="px-6 py-3">Penulis</th>
+                                    <th scope="col" class="px-6 py-3">Status</th>
+                                    <th scope="col" class="px-6 py-3">Klik</th>
+                                    <th scope="col" class="px-6 py-3">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="novel in filteredNovels" :key="novel.id" class="bg-white border-b hover:bg-slate-50">
+                                    <td class="px-6 py-4 font-medium text-slate-900">{{ novel.title }}</td>
+                                    <td class="px-6 py-4">{{ novel.authorPenName }}</td>
+                                    <td class="px-6 py-4">{{ novel.status }}</td>
+                                    <td class="px-6 py-4">{{ novel.clickCount || 0 }}</td>
+                                    <td class="px-6 py-4">
+                                        <button @click="openNovelEditModal(novel)" class="font-medium text-pink-600 hover:underline mr-4">Edit</button>
+                                        <button @click="confirmDelete('novel', novel.id)" class="font-medium text-red-600 hover:underline">Hapus</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- View: Keuangan -->
+                <div v-if="currentView === 'finance'" id="view-finance">
+                    <h1 class="text-3xl font-bold text-slate-800 mb-6">Manajemen Keuangan</h1>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <p class="text-sm text-slate-500">Total Pendapatan Platform (Bulan Ini)</p>
+                            <p class="text-3xl font-bold mt-1 text-green-600">Rp {{ finance.platformCoinRevenue.toLocaleString('id-ID') }}</p>
+                            <p class="text-xs text-slate-400 mt-1">Dari pembagian hasil Koin Emas</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <p class="text-sm text-slate-500">Total Saldo Penulis (Siap Ditarik)</p>
+                            <p class="text-3xl font-bold mt-1">Rp {{ finance.totalWriterUnpaidBalance.toLocaleString('id-ID') }}</p>
+                             <p class="text-xs text-slate-400 mt-1">Dari Koin Emas & Iklan</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm mb-8">
+                        <h2 class="text-xl font-bold text-slate-700 p-6">Manajemen Saldo Penulis</h2>
+                        <p class="px-6 pb-4 text-sm text-slate-500">Kalkulasi pendapatan dari iklan berjalan otomatis. Pendapatan dari koin perlu dikonfirmasi dan diperbarui secara manual oleh admin sebelum masuk ke saldo penulis.</p>
+                        <table class="w-full text-sm text-left text-slate-500">
+                             <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                                <tr>
+                                    <th class="px-6 py-3">Penulis</th>
+                                    <th class="px-6 py-3">Pendapatan Koin (Pending)</th>
+                                    <th class="px-6 py-3">Pendapatan Iklan</th>
+                                    <th class="px-6 py-3">Total Saldo (Siap Ditarik)</th>
+                                    <th class="px-6 py-3">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="writer in finance.writerFinancials" :key="writer.id" class="border-b">
+                                    <td class="px-6 py-4 font-medium">{{ writer.penName }}</td>
+                                    <td class="px-6 py-4 text-amber-600 font-semibold">Rp {{ writer.pendingCoinEarnings.toLocaleString('id-ID') }}</td>
+                                    <td class="px-6 py-4">Rp {{ writer.adEarnings.toLocaleString('id-ID') }}</td>
+                                    <td class="px-6 py-4 text-green-600 font-bold">Rp {{ (writer.currentBalanceRupiah).toLocaleString('id-ID') }}</td>
+                                    <td class="px-6 py-4 flex items-center gap-2">
+                                        <button @click="openNovelSalesDetailModal(writer)" class="font-medium text-sky-600 hover:underline text-xs">Rincian</button>
+                                        <button @click="confirmBalanceUpdate(writer)" :disabled="writer.pendingCoinEarnings === 0" class="bg-green-500 text-white font-semibold text-xs py-1 px-3 rounded-full hover:bg-green-600 disabled:bg-slate-300 disabled:cursor-not-allowed">Update Saldo</button>
+                                    </td>
+                                </tr>
+                                <tr v-if="!finance.writerFinancials.length">
+                                    <td colspan="5" class="text-center p-6 text-slate-400">Tidak ada data keuangan penulis untuk ditampilkan.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                         <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h2 class="text-xl font-bold text-slate-700 mb-4">Papan Peringkat: Koin Emas</h2>
+                            <p class="text-sm text-slate-500 mb-4">Pengguna dengan pembelanjaan Koin Emas terbanyak.</p>
+                            <ul class="space-y-2">
+                                <li v-for="user in finance.leaderboards.goldSpenders" :key="user.id" class="flex justify-between items-center text-sm p-2 rounded-md bg-slate-50">
+                                    <span>{{ user.penName }}</span>
+                                    <span class="font-bold">{{ user.amount.toLocaleString('id-ID') }} Koin</span>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm p-6">
+                            <h2 class="text-xl font-bold text-slate-700 mb-4">Papan Peringkat: Koin Perak</h2>
+                             <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="font-semibold text-sm mb-2">Pemberi Terbanyak (Penulis)</p>
+                                     <ul class="space-y-2">
+                                        <li v-for="user in finance.leaderboards.silverGivers" :key="user.id" class="flex justify-between items-center text-sm p-2 rounded-md bg-slate-50">
+                                            <span>{{ user.penName }}</span>
+                                            <span class="font-bold">{{ user.amount.toLocaleString('id-ID') }}</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                                 <div>
+                                    <p class="font-semibold text-sm mb-2">Pengguna Terbanyak (Pembaca)</p>
+                                     <ul class="space-y-2">
+                                        <li v-for="user in finance.leaderboards.silverSpenders" :key="user.id" class="flex justify-between items-center text-sm p-2 rounded-md bg-slate-50">
+                                            <span>{{ user.penName }}</span>
+                                            <span class="font-bold">{{ user.amount.toLocaleString('id-ID') }}</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View: Pengaturan -->
+                 <div v-if="currentView === 'settings'" id="view-settings">
+                    <h1 class="text-3xl font-bold text-slate-800 mb-6">Pengaturan Aplikasi</h1>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Pengaturan Layout Beranda -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <div class="flex justify-between items-center mb-4">
+                                <div>
+                                    <h2 class="text-xl font-bold text-slate-700">Layout Beranda</h2>
+                                    <p class="text-sm text-slate-500">Atur seksi di halaman beranda. Seret untuk mengubah urutan.</p>
+                                    <p class="text-xs text-slate-400 mt-1">Ubah nama seksi kustom langsung di kolom input, lalu klik 'Simpan Layout'.</p>
+                                </div>
+                                <button @click="addCustomSection" class="bg-pink-100 text-pink-700 font-semibold text-sm py-1 px-3 rounded-full hover:bg-pink-200">Tambah Seksi</button>
+                            </div>
+                            <ul id="homepage-layout-list" class="space-y-2">
+                                <li v-for="(section, index) in settings.homepageLayout" :key="section.id" draggable="true" @dragstart="dragStart(index)" @dragover.prevent @drop="drop(index)" class="p-3 bg-slate-50 rounded-lg border">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-3">
+                                            <i data-lucide="grip-vertical" class="w-5 h-5 text-slate-400 cursor-move"></i>
+                                            <input type="text" v-model="section.title" class="font-medium bg-transparent outline-none focus:bg-white focus:ring-1 focus:ring-pink-400 rounded p-1">
+                                        </div>
+                                        <div class="flex items-center gap-4">
+                                            <button v-if="section.id.startsWith('custom-')" @click="openNovelSelectionModal(index)" class="text-xs font-semibold text-sky-600 hover:underline">
+                                                Pilih Novel ({{ section.novelIds ? section.novelIds.length : 0 }})
+                                            </button>
+                                            <label class="inline-flex items-center cursor-pointer">
+                                                <input type="checkbox" v-model="section.visible" class="sr-only peer">
+                                                <div class="relative w-11 h-6 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pink-500"></div>
+                                            </label>
+                                            <button v-if="section.id.startsWith('custom-')" @click="confirmDelete('layout_section', index)" class="text-slate-400 hover:text-red-600">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </li>
+                            </ul>
+                            <button @click="saveSettings('homepageLayout')" 
+                                class="mt-6 w-full text-white font-semibold py-2 px-4 rounded-lg transition-colors"
+                                :class="isLayoutDirty ? 'bg-green-500 hover:bg-green-600 animate-pulse' : 'bg-pink-500 hover:bg-pink-600'">
+                                Simpan Layout
+                            </button>
+                        </div>
+                        
+                        <!-- Kirim Notifikasi Global -->
+                         <div class="bg-white p-6 rounded-xl shadow-sm">
+                            <h2 class="text-xl font-bold text-slate-700 mb-4">Kirim Notifikasi</h2>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="text-sm font-medium">Judul</label>
+                                    <input type="text" v-model="notificationForm.title" class="mt-1 w-full p-2 border rounded-md">
+                                </div>
+                                <div>
+                                    <label class="text-sm font-medium">Pesan</label>
+                                    <textarea v-model="notificationForm.message" rows="3" class="mt-1 w-full p-2 border rounded-md"></textarea>
+                                </div>
+                                <div>
+                                    <label class="text-sm font-medium">Target</label>
+                                    <select v-model="notificationForm.target" class="mt-1 w-full p-2 border rounded-md bg-white">
+                                        <option value="all">Semua Pengguna</option>
+                                        <option value="pembaca">Pembaca</option>
+                                        <option value="penulis">Penulis</option>
+                                    </select>
+                                </div>
+                                 <button @click="sendNotification" class="w-full bg-sky-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-sky-600">Kirim Notifikasi</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Pengaturan Iklan -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2">
+                             <h2 class="text-xl font-bold text-slate-700 mb-4">Pengaturan Iklan Profil</h2>
+
+                             <div role="alert" class="rounded-lg border bg-blue-50 p-4 border-blue-400 text-blue-700 mb-6">
+                                <div class="flex items-start gap-4">
+                                    <i data-lucide="info" class="w-5 h-5"></i>
+                                    <div>
+                                        <h3 class="font-bold">Informasi Penting</h3>
+                                        <p class="text-sm">Panel admin ini hanya **menyimpan** data iklan ke database. Agar iklan dapat **tampil** di aplikasi utama (aplikasi pengguna), diperlukan perubahan kode oleh developer pada aplikasi utama tersebut untuk menampilkan format iklan gambar ini.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                             <div class="space-y-6">
+                                <div>
+                                    <h3 class="text-md font-bold text-slate-600">Slot Iklan Gambar (6 Slot)</h3>
+                                    <p class="text-xs text-slate-500 mb-2">Iklan ini akan muncul di halaman profil pengguna. Isian berupa URL gambar, judul, dan deskripsi.</p>
+                                    <div class="space-y-6">
+                                        <div v-for="(ad, index) in settings.ads.profileAds" :key="index" class="border p-4 rounded-lg bg-slate-50">
+                                            <h4 class="font-semibold mb-2 text-slate-600">Slot Iklan {{ index + 1 }}</h4>
+                                            <div class="space-y-2">
+                                                <div>
+                                                    <label class="text-sm font-medium">URL Gambar Iklan</label>
+                                                    <input type="url" v-model="ad.imageUrl" placeholder="https://example.com/gambar.png" class="mt-1 w-full p-2 border rounded-md text-sm">
+                                                </div>
+                                                <div>
+                                                    <label class="text-sm font-medium">Judul Iklan</label>
+                                                    <input type="text" v-model="ad.title" placeholder="Judul singkat iklan..." class="mt-1 w-full p-2 border rounded-md text-sm">
+                                                </div>
+                                                <div>
+                                                    <label class="text-sm font-medium">Deskripsi Iklan</label>
+                                                    <textarea v-model="ad.description" rows="2" placeholder="Deskripsi singkat..." class="mt-1 w-full p-2 border rounded-md text-sm"></textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <button @click="saveSettings('ads')" class="w-full bg-pink-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-pink-600">Simpan Pengaturan Iklan Profil</button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </main>
+        </div>
+        
+        <!-- Modal: Edit Pengguna -->
+        <div v-if="modals.editUser.show" class="modal fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-md">
+                <div class="p-6 border-b flex justify-between items-center">
+                    <h3 class="text-lg font-bold">Edit Pengguna: {{ modals.editUser.data.penName }}</h3>
+                    <button @click="modals.editUser.show = false"><i data-lucide="x"></i></button>
+                </div>
+                <div class="p-6 space-y-4">
+                     <div>
+                        <label class="text-sm font-medium">Nama Pena</label>
+                        <input type="text" v-model="modals.editUser.data.penName" class="mt-1 w-full p-2 border rounded-md">
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium">Role</label>
+                        <select v-model="modals.editUser.data.role" class="mt-1 w-full p-2 border rounded-md bg-white">
+                            <option value="pembaca">Pembaca</option>
+                            <option value="penulis">Penulis</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+                     <div>
+                        <label class="text-sm font-medium">Koin Emas</label>
+                        <input type="number" v-model.number="modals.editUser.data.balance.gold" class="mt-1 w-full p-2 border rounded-md">
+                    </div>
+                </div>
+                <div class="p-4 bg-slate-50 flex justify-end gap-3">
+                    <button @click="modals.editUser.show = false" class="bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg">Batal</button>
+                    <button @click="saveUserChanges" class="bg-pink-500 text-white font-semibold py-2 px-4 rounded-lg">Simpan</button>
+                </div>
+            </div>
+        </div>
+
+         <!-- Modal: Edit Novel -->
+        <div v-if="modals.editNovel.show" class="modal fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+             <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-lg">
+                <div class="p-6 border-b flex justify-between items-center"><h3 class="text-lg font-bold">Edit Novel</h3><button @click="modals.editNovel.show = false"><i data-lucide="x"></i></button></div>
+                <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+                    <div><label class="text-sm">Judul</label><input type="text" v-model="modals.editNovel.data.title" class="mt-1 w-full p-2 border rounded-md"></div>
+                    <div><label class="text-sm">URL Cover</label><input type="url" v-model="modals.editNovel.data.coverUrl" class="mt-1 w-full p-2 border rounded-md"></div>
+                    <div><label class="text-sm">Sinopsis</label><textarea v-model="modals.editNovel.data.description" rows="4" class="mt-1 w-full p-2 border rounded-md"></textarea></div>
+                    <div><label class="text-sm">Status</label><select v-model="modals.editNovel.data.status" class="mt-1 w-full p-2 border rounded-md bg-white"><option>Belum Tamat</option><option>Tamat</option></select></div>
+                    
+                    <!-- Fitur Monetisasi & Iklan -->
+                    <div>
+                        <label class="text-sm">Model Monetisasi</label>
+                        <select v-model="modals.editNovel.data.monetizationModel" class="mt-1 w-full p-2 border rounded-md bg-white">
+                            <option value="paid">Bab Berbayar (Premium)</option>
+                            <option value="ads">Gratis (Didukung Iklan Pihak Ketiga)</option>
+                        </select>
+                    </div>
+                    <div v-if="modals.editNovel.data.monetizationModel === 'ads'">
+                        <label class="text-sm">Kode Iklan Novel (misal: Adsterra)</label>
+                        <textarea v-model="modals.editNovel.data.adScript" rows="4" placeholder="Tempel kode iklan untuk novel spesifik ini..." class="mt-1 w-full p-2 border rounded-md font-mono text-xs"></textarea>
+                    </div>
+                    
+                    <div><label class="text-sm">Genre (pisahkan koma)</label><input type="text" v-model="modals.editNovel.tags" class="mt-1 w-full p-2 border rounded-md"></div>
+                    <label class="inline-flex items-center cursor-pointer"><input type="checkbox" v-model="modals.editNovel.data.isTrending" class="sr-only peer"><div class="relative w-11 h-6 bg-gray-200 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:start-[2px] after:bg-white after:border rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pink-500"></div><span class="ms-3 text-sm font-medium">Jadikan Trending</span></label>
+                </div>
+                <div class="p-4 bg-slate-50 flex justify-end gap-3">
+                    <button @click="modals.editNovel.show = false" class="bg-slate-200 font-semibold py-2 px-4 rounded-lg">Batal</button>
+                    <button @click="saveNovelChanges" class="bg-pink-500 text-white font-semibold py-2 px-4 rounded-lg">Simpan</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Modal: Konfirmasi Hapus -->
+        <div v-if="modals.confirmDelete.show" class="modal fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-sm text-center p-6">
+                <i data-lucide="alert-triangle" class="w-16 h-16 text-red-500 mx-auto"></i>
+                <h3 class="text-lg font-bold mt-4">Anda Yakin?</h3>
+                <p class="text-sm text-slate-500 mt-2" v-if="modals.confirmDelete.type === 'ad_view'">Anda akan menghapus entri riwayat iklan ini secara permanen.</p>
+                <p class="text-sm text-slate-500 mt-2" v-else-if="modals.confirmDelete.type === 'layout_section'">Seksi ini akan dihapus dari layout. Anda perlu menyimpan perubahan agar permanen.</p>
+                <p class="text-sm text-slate-500 mt-2" v-else>Aksi ini tidak dapat dibatalkan. Semua data terkait akan dihapus secara permanen.</p>
+                 <div class="mt-6 flex justify-center gap-3">
+                    <button @click="modals.confirmDelete.show = false" class="bg-slate-200 font-semibold py-2 px-6 rounded-lg">Batal</button>
+                    <button @click="executeDelete" class="bg-red-600 text-white font-semibold py-2 px-6 rounded-lg">Ya, Hapus</button>
+                </div>
+            </div>
+        </div>
+        
+         <!-- Modal: Rincian Penjualan Novel -->
+        <div v-if="modals.novelSalesDetail.show" class="modal fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-2xl">
+                <div class="p-6 border-b flex justify-between items-center">
+                    <h3 class="text-lg font-bold">Rincian Pendapatan: {{ modals.novelSalesDetail.writer.penName }}</h3>
+                    <button @click="modals.novelSalesDetail.show = false"><i data-lucide="x"></i></button>
+                </div>
+                <div class="p-6 max-h-[70vh] overflow-y-auto">
+                    <table class="w-full text-sm text-left text-slate-500">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                            <tr>
+                                <th class="px-6 py-3">Judul Novel</th>
+                                <th class="px-6 py-3">Pendapatan Koin (Pending)</th>
+                                <th class="px-6 py-3">Pendapatan Iklan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="novel in modals.novelSalesDetail.novels" :key="novel.id" class="border-b">
+                                <td class="px-6 py-4 font-medium">{{ novel.title }}</td>
+                                <td class="px-6 py-4">Rp {{ novel.coinEarnings.toLocaleString('id-ID') }}</td>
+                                <td class="px-6 py-4">Rp {{ novel.adEarnings.toLocaleString('id-ID') }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                 <div class="p-4 bg-slate-50 flex justify-end gap-3">
+                    <button @click="modals.novelSalesDetail.show = false" class="bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg">Tutup</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Modal: Pilih Novel untuk Seksi -->
+        <div v-if="modals.selectNovels.show" class="modal fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-2xl flex flex-col h-[90vh]">
+                <div class="p-6 border-b flex justify-between items-center">
+                    <h3 class="text-lg font-bold">Pilih Novel untuk: {{ modals.selectNovels.sectionTitle }}</h3>
+                    <button @click="modals.selectNovels.show = false"><i data-lucide="x"></i></button>
+                </div>
+                <div class="p-4 border-b">
+                    <input type="text" v-model="modals.selectNovels.searchQuery" placeholder="Cari novel..." class="w-full p-2 border rounded-md">
+                </div>
+                <div class="p-6 flex-grow overflow-y-auto">
+                    <div v-if="filteredNovelsForSelection.length" class="space-y-2">
+                        <label v-for="novel in filteredNovelsForSelection" :key="novel.id" class="flex items-center p-3 rounded-md hover:bg-slate-50 border cursor-pointer">
+                            <input type="checkbox" :value="novel.id" v-model="modals.selectNovels.selectedIds" class="h-4 w-4 rounded border-gray-300 text-pink-600 focus:ring-pink-500">
+                            <span class="ml-3 font-medium text-sm">{{ novel.title }}</span>
+                        </label>
+                    </div>
+                     <p v-else class="text-center text-slate-500">Tidak ada novel yang cocok dengan pencarian.</p>
+                </div>
+                <div class="p-4 bg-slate-50 flex justify-end gap-3">
+                    <button @click="modals.selectNovels.show = false" class="bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg">Batal</button>
+                    <button @click="saveNovelSelection" class="bg-pink-500 text-white font-semibold py-2 px-4 rounded-lg">Simpan Pilihan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Riwayat Iklan Pengguna -->
+        <div v-if="modals.adHistory.show" class="modal fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+            <div class="modal-content bg-white rounded-lg shadow-xl w-full max-w-3xl">
+                <div class="p-6 border-b flex justify-between items-center">
+                    <h3 class="text-lg font-bold">Riwayat Iklan: {{ modals.adHistory.user.penName }}</h3>
+                    <button @click="modals.adHistory.show = false"><i data-lucide="x"></i></button>
+                </div>
+                <div class="p-6 max-h-[70vh] overflow-y-auto">
+                    <table class="w-full text-sm text-left text-slate-500">
+                        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+                            <tr>
+                                <th class="px-6 py-3">Jenis Iklan</th>
+                                <th class="px-6 py-3">Detail</th>
+                                <th class="px-6 py-3">Waktu</th>
+                                <th class="px-6 py-3">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-if="!modals.adHistory.history.length">
+                                <td colspan="4" class="text-center p-6 text-slate-400">Tidak ada riwayat iklan untuk pengguna ini.</td>
+                            </tr>
+                            <tr v-for="log in modals.adHistory.history" :key="log.id" class="border-b hover:bg-slate-50">
+                                <td class="px-6 py-4 font-medium capitalize">{{ log.adType }}</td>
+                                <td class="px-6 py-4">{{ log.detail }}</td>
+                                <td class="px-6 py-4">{{ formatTimestamp(log.timestamp, true) }}</td>
+                                <td class="px-6 py-4">
+                                    <button @click="confirmDelete('ad_view', log.id)" class="text-red-500 hover:text-red-700" title="Hapus Riwayat">
+                                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                 <div class="p-4 bg-slate-50 flex justify-end gap-3">
+                    <button @click="modals.adHistory.show = false" class="bg-slate-200 text-slate-800 font-semibold py-2 px-4 rounded-lg">Tutup</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Vue.js and Firebase SDKs -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js";
+        import { getFirestore, collection, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, query, where, orderBy, onSnapshot, addDoc, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-auth.js";
+        
+        const firebaseConfig = {
+            apiKey: "AIzaSyAi4Nf5eJYCopdya6sQdbkgee-7Cx-6dYM",
+            authDomain: "joyi-novel.firebaseapp.com",
+            databaseURL: "https://joyi-novel-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "joyi-novel",
+            storageBucket: "joyi-novel.appspot.com",
+            messagingSenderId: "277323471062",
+            appId: "1:277323471062:web:a44f20e55847e7cdb45177",
+            measurementId: "G-T56BK7V642"
+        };
+        
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const { createApp, ref, onMounted, computed, watch } = Vue;
+
+        createApp({
+            setup() {
+                // Constants
+                const COIN_VALUE_RP = 100;
+                const ADS_RATE_PER_1500_VIEWS = 8000;
+
+                // State Management
+                const currentUser = ref(null);
+                const isAdmin = ref(false);
+                const authChecked = ref(false);
+                const currentView = ref('dashboard');
+
+                const allUsers = ref([]);
+                const allNovels = ref([]);
+                const balanceUpdateLogs = ref([]);
+                const adViewLogs = ref([]); 
+                const settings = ref({ 
+                    homepageLayout: [],
+                    ads: { 
+                        profileAds: Array(6).fill(null).map(() => ({
+                            imageUrl: '',
+                            title: '',
+                            description: ''
+                        }))
+                    }
+                });
+                const stats = ref({ totalUsers: 0, totalNovels: 0, totalWriters: 0 });
+                const finance = ref({
+                    platformCoinRevenue: 0,
+                    totalWriterUnpaidBalance: 0,
+                    writerFinancials: [],
+                    leaderboards: { goldSpenders: [], silverGivers:[], silverSpenders:[] }
+                });
+                
+                const loginForm = ref({ email: '', password: '', error: '' });
+                const userSearchQuery = ref('');
+                const novelSearchQuery = ref('');
+                const notificationForm = ref({ title: '', message: '', target: 'all' });
+
+                const modals = ref({
+                    editUser: { show: false, data: { balance: {} } },
+                    editNovel: { show: false, data: {}, tags: '' },
+                    confirmDelete: { show: false, type: '', id: '' },
+                    novelSalesDetail: { show: false, writer: {}, novels: [] },
+                    selectNovels: { show: false, sectionIndex: -1, sectionTitle: '', selectedIds: [], searchQuery: '' },
+                    adHistory: { show: false, user: null, history: [] } 
+                });
+
+                const isLayoutDirty = ref(false);
+                let initialLayoutLoaded = false;
+
+                // Computed Properties
+                const filteredUsers = computed(() => {
+                    if (!userSearchQuery.value) return allUsers.value;
+                    const query = userSearchQuery.value.toLowerCase();
+                    return allUsers.value.filter(u => u.penName.toLowerCase().includes(query) || u.email.toLowerCase().includes(query));
+                });
+                
+                const filteredNovels = computed(() => {
+                    if (!novelSearchQuery.value) return allNovels.value;
+                    const query = novelSearchQuery.value.toLowerCase();
+                    return allNovels.value.filter(n => n.title.toLowerCase().includes(query) || (n.authorPenName && n.authorPenName.toLowerCase().includes(query)));
+                });
+                
+                const filteredNovelsForSelection = computed(() => {
+                    if (!modals.value.selectNovels.searchQuery) return allNovels.value;
+                    const query = modals.value.selectNovels.searchQuery.toLowerCase();
+                    return allNovels.value.filter(n => n.title.toLowerCase().includes(query));
+                });
+
+                const recentNovels = computed(() => {
+                    return [...allNovels.value]
+                        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
+                        .slice(0, 5);
+                });
+
+                // Methods
+                const setView = (view) => {
+                    currentView.value = view;
+                    window.location.hash = view;
+                };
+                
+                const handleLogin = async () => {
+                    try {
+                        loginForm.value.error = '';
+                        await signInWithEmailAndPassword(auth, loginForm.value.email, loginForm.value.password);
+                    } catch (error) {
+                        loginForm.value.error = "Email atau password salah.";
+                        console.error("Login failed:", error);
+                    }
+                };
+                
+                const handleLogout = () => signOut(auth);
+
+                const fetchAllData = async () => {
+                    onSnapshot(collection(db, "balance_updates"), (snapshot) => {
+                        balanceUpdateLogs.value = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    });
+                     onSnapshot(collection(db, "users"), (snapshot) => {
+                        allUsers.value = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                        stats.value.totalUsers = allUsers.value.length;
+                        stats.value.totalWriters = allUsers.value.filter(u => u.role === 'penulis').length;
+                        updateFinanceDashboard();
+                    });
+                    onSnapshot(collection(db, "novels"), (snapshot) => {
+                        allNovels.value = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                        stats.value.totalNovels = allNovels.value.length;
+                        updateFinanceDashboard();
+                    });
+                    
+                    onSnapshot(query(collection(db, "ad_views"), orderBy("timestamp", "desc")), (snapshot) => {
+                        adViewLogs.value = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    });
+                    
+                    const settingsDoc = await getDoc(doc(db, "settings", "ads"));
+                    if(settingsDoc.exists()) {
+                        const adsData = settingsDoc.data();
+                        if (adsData.profileAds && Array.isArray(adsData.profileAds)) {
+                            const ads = adsData.profileAds;
+                            const fullAds = [...ads, ...Array(6 - ads.length).fill(null).map(() => ({ imageUrl: '', title: '', description: '' }))].slice(0, 6);
+                            settings.value.ads.profileAds = fullAds.map(ad => ({
+                                imageUrl: ad.imageUrl || '',
+                                title: ad.title || '',
+                                description: ad.description || ''
+                            }));
+                        }
+                    }
+                    const homepageLayoutDoc = await getDoc(doc(db, "settings", "homepageLayout"));
+                    if (homepageLayoutDoc.exists()) {
+                        settings.value.homepageLayout = homepageLayoutDoc.data().sections.sort((a,b) => a.order - b.order);
+                    }
+                    Vue.nextTick(() => {
+                        initialLayoutLoaded = true;
+                    });
+                };
+                
+                const updateFinanceDashboard = () => {
+                    if (allUsers.value.length === 0 || allNovels.value.length === 0) return;
+
+                    let platformRevenue = 0;
+                    const writers = allUsers.value.filter(u => u.role === 'penulis');
+                    const writerFinancialsData = [];
+                    const goldSpenders = {};
+                    const silverGivers = {};
+                    const silverSpenders = {};
+                    
+                    allUsers.value.forEach(user => {
+                        const silverBalance = user.balance?.silver || {};
+                        for (const authorName in silverBalance) {
+                             const amount = silverBalance[authorName];
+                             if (user.role === 'pembaca') {
+                                silverSpenders[user.id] = { id: user.id, penName: user.penName, amount: (silverSpenders[user.id]?.amount || 0) + amount};
+                             }
+                             silverGivers[authorName] = (silverGivers[authorName] || 0) + amount;
+                        }
+                    });
+
+                    writers.forEach(writer => {
+                        let pendingCoinEarnings = 0;
+                        let adEarnings = 0;
+                        const writerNovels = allNovels.value.filter(n => n.author === writer.email);
+
+                        writerNovels.forEach(novel => {
+                            if (novel.monetizationModel === 'ads' && novel.clickCount > 0) {
+                                adEarnings += Math.floor((novel.clickCount || 0) / 1500) * ADS_RATE_PER_1500_VIEWS;
+                            }
+                        });
+
+                        let totalCoinRevenue = 0;
+                        allUsers.value.forEach(reader => {
+                            (reader.unlockedChapters || []).forEach(chapterId => {
+                                const novel = writerNovels.find(n => n.chapters && n.chapters.some(c => c.id === chapterId));
+                                if (novel) {
+                                    totalCoinRevenue += (10 * COIN_VALUE_RP * 0.5);
+                                }
+                            });
+                             const chaptersUnlocked = reader.unlockedChapters || [];
+                             if (chaptersUnlocked.length > 0) {
+                                goldSpenders[reader.id] = { id: reader.id, penName: reader.penName, amount: (chaptersUnlocked.length * 10) };
+                            }
+                        });
+                        
+                        const alreadyUpdatedAmount = balanceUpdateLogs.value
+                            .filter(log => log.writerId === writer.id)
+                            .reduce((sum, log) => sum + log.amount, 0);
+
+                        pendingCoinEarnings = totalCoinRevenue - alreadyUpdatedAmount;
+
+                        writerFinancialsData.push({
+                            id: writer.id,
+                            penName: writer.penName,
+                            email: writer.email,
+                            pendingCoinEarnings: pendingCoinEarnings,
+                            adEarnings: adEarnings,
+                            currentBalanceRupiah: writer.earnings?.totalRupiah || 0
+                        });
+                    });
+
+                    platformRevenue = writerFinancialsData.reduce((sum, w) => sum + (w.pendingCoinEarnings), 0);
+                    
+                    finance.value.platformCoinRevenue = platformRevenue;
+                    finance.value.totalWriterUnpaidBalance = writerFinancialsData.reduce((sum, w) => sum + (w.currentBalanceRupiah || 0), 0);
+                    finance.value.writerFinancials = writerFinancialsData;
+
+                    finance.value.leaderboards.goldSpenders = Object.values(goldSpenders).sort((a,b) => b.amount - a.amount).slice(0,5);
+                    finance.value.leaderboards.silverGivers = Object.entries(silverGivers).map(([penName, amount]) => {
+                       const writer = allUsers.value.find(u => u.penName === penName);
+                       return {id: writer?.id, penName, amount};
+                    }).sort((a,b) => b.amount - a.amount).slice(0,5);
+                    finance.value.leaderboards.silverSpenders = Object.values(silverSpenders).sort((a,b) => b.amount - a.amount).slice(0,5);
+                };
+
+                const confirmBalanceUpdate = (writer) => {
+                    if(writer.pendingCoinEarnings <= 0) return;
+                    if (!confirm(`Anda akan menambahkan Rp ${writer.pendingCoinEarnings.toLocaleString('id-ID')} dari pendapatan koin ke saldo ${writer.penName}. Lanjutkan?`)) return;
+                    
+                    const writerRef = doc(db, "users", writer.id);
+                    const logRef = collection(db, "balance_updates");
+                    const newBalance = (writer.currentBalanceRupiah || 0) + writer.pendingCoinEarnings;
+                    const batch = writeBatch(db);
+                    
+                    batch.update(writerRef, {
+                        "earnings.totalRupiah": newBalance,
+                        "earnings.lastUpdatedByAdmin": serverTimestamp()
+                    });
+
+                    batch.set(doc(logRef), {
+                        writerId: writer.id,
+                        amount: writer.pendingCoinEarnings,
+                        previousBalance: writer.currentBalanceRupiah,
+                        newBalance: newBalance,
+                        updatedAt: serverTimestamp(),
+                        updatedBy: currentUser.value.email
+                    });
+
+                    batch.commit().then(() => {
+                        showToast(`Saldo untuk ${writer.penName} berhasil diperbarui.`);
+                    }).catch(error => {
+                        console.error("Gagal update saldo:", error);
+                        showToast("Gagal memperbarui saldo.");
+                    });
+                };
+                
+                 const openNovelSalesDetailModal = (writer) => {
+                    const writerNovels = allNovels.value.filter(n => n.author === writer.email);
+                    const details = writerNovels.map(novel => {
+                        let coinEarnings = 0;
+                        let adEarnings = 0;
+
+                         if (novel.monetizationModel === 'ads' && novel.clickCount > 0) {
+                            adEarnings = Math.floor((novel.clickCount || 0) / 1500) * ADS_RATE_PER_1500_VIEWS;
+                        }
+
+                        allUsers.value.forEach(reader => {
+                             (reader.unlockedChapters || []).forEach(chapterId => {
+                                if (novel.chapters && novel.chapters.some(c => c.id === chapterId)) {
+                                    coinEarnings += (10 * COIN_VALUE_RP * 0.5);
+                                }
+                            });
+                        });
+                        
+                        return { id: novel.id, title: novel.title, coinEarnings, adEarnings };
+                    });
+                    
+                    modals.value.novelSalesDetail = { show: true, writer, novels: details };
+                };
+
+
+                const saveSettings = async (settingType) => {
+                    try {
+                        if (settingType === 'homepageLayout') {
+                             const layoutToSave = settings.value.homepageLayout.map((section, index) => ({...section, order: index}));
+                             await setDoc(doc(db, "settings", "homepageLayout"), { sections: layoutToSave });
+                             isLayoutDirty.value = false;
+                        }
+                        if (settingType === 'ads') {
+                            await setDoc(doc(db, "settings", "ads"), { 
+                                profileAds: settings.value.ads.profileAds
+                            });
+                        }
+                         showToast('Pengaturan berhasil disimpan!');
+                    } catch (error) {
+                        console.error("Error saving settings:", error);
+                        showToast('Gagal menyimpan pengaturan.');
+                    }
+                };
+                
+                const sendNotification = async () => {
+                    const { title, message, target } = notificationForm.value;
+                    if (!title.trim() || !message.trim()) {
+                        showToast('Judul dan pesan tidak boleh kosong.');
+                        return;
+                    }
+                    try {
+                        await addDoc(collection(db, "notifications"), {
+                            title, message, target,
+                            read: false,
+                            createdAt: new Date()
+                        });
+                        showToast(`Notifikasi berhasil dikirim ke ${target}.`);
+                        notificationForm.value = { title: '', message: '', target: 'all' };
+                    } catch (error) {
+                         console.error("Error sending notification:", error);
+                         showToast('Gagal mengirim notifikasi.');
+                    }
+                };
+                
+                const openUserEditModal = (user) => {
+                    modals.value.editUser.data = JSON.parse(JSON.stringify(user));
+                    if(!modals.value.editUser.data.balance) {
+                        modals.value.editUser.data.balance = { gold: 0, silver: {} };
+                    }
+                     if(!modals.value.editUser.data.earnings) { 
+                        modals.value.editUser.data.earnings = { totalRupiah: 0 };
+                    }
+                    modals.value.editUser.show = true;
+                };
+
+                const saveUserChanges = async () => {
+                    const user = modals.value.editUser.data;
+                    const userRef = doc(db, "users", user.id);
+                    try {
+                        await updateDoc(userRef, {
+                            penName: user.penName,
+                            role: user.role,
+                            "balance.gold": user.balance.gold || 0,
+                            "earnings.totalRupiah": user.earnings.totalRupiah || 0
+                        });
+                        showToast('Data pengguna berhasil diperbarui.');
+                        modals.value.editUser.show = false;
+                    } catch (error) {
+                        console.error("Error updating user:", error);
+                        showToast('Gagal memperbarui data pengguna.');
+                    }
+                };
+                
+                 const openNovelEditModal = (novel) => {
+                    modals.value.editNovel.data = JSON.parse(JSON.stringify(novel));
+                    if (!modals.value.editNovel.data.monetizationModel) {
+                        modals.value.editNovel.data.monetizationModel = 'paid';
+                    }
+                    if (!modals.value.editNovel.data.adScript) {
+                        modals.value.editNovel.data.adScript = '';
+                    }
+                    modals.value.editNovel.tags = (novel.tags || []).map(t => t.name).join(', ');
+                    modals.value.editNovel.show = true;
+                };
+
+                const saveNovelChanges = async () => {
+                    const novel = modals.value.editNovel.data;
+                    const tags = modals.value.editNovel.tags.split(',').map(name => ({name: name.trim()})).filter(t => t.name);
+                    const novelRef = doc(db, "novels", novel.id);
+                    try {
+                         await updateDoc(novelRef, {
+                            title: novel.title,
+                            description: novel.description,
+                            status: novel.status,
+                            tags: tags,
+                            isTrending: novel.isTrending || false,
+                            coverUrl: novel.coverUrl,
+                            monetizationModel: novel.monetizationModel,
+                            adScript: novel.monetizationModel === 'ads' ? novel.adScript : ''
+                        });
+                        showToast('Data novel berhasil diperbarui.');
+                        modals.value.editNovel.show = false;
+                    } catch (error) {
+                         console.error("Error updating novel:", error);
+                        showToast('Gagal memperbarui data novel.');
+                    }
+                };
+
+                const confirmDelete = (type, id) => {
+                    modals.value.confirmDelete = { show: true, type, id };
+                };
+                
+                const executeDelete = async () => {
+                    const { type, id } = modals.value.confirmDelete;
+
+                    if (type === 'layout_section') {
+                        const index = id; // Di sini, 'id' sebenarnya adalah index
+                        settings.value.homepageLayout.splice(index, 1);
+                        showToast('Seksi dihapus. Klik "Simpan Layout" untuk menyimpan perubahan.');
+                        modals.value.confirmDelete = { show: false, type: '', id: '' };
+                        return;
+                    }
+
+                    let collectionName = `${type}s`;
+                    if (type === 'ad_view') {
+                        collectionName = 'ad_views';
+                    }
+                    try {
+                        await deleteDoc(doc(db, collectionName, id));
+                        showToast(`Data ${type.replace('_', ' ')} berhasil dihapus.`);
+                        
+                        if (type === 'ad_view' && modals.value.adHistory.show) {
+                           const user = modals.value.adHistory.user;
+                           modals.value.adHistory.show = false;
+                           setTimeout(() => openAdHistoryModal(user), 200);
+                        }
+
+                    } catch (error) {
+                        console.error(`Error deleting ${type}:`, error);
+                        showToast(`Gagal menghapus data.`);
+                    } finally {
+                        modals.value.confirmDelete = { show: false, type: '', id: '' };
+                    }
+                };
+
+                const formatTimestamp = (ts, withTime = false) => {
+                    if (!ts || !ts.seconds) return 'N/A';
+                    const date = new Date(ts.seconds * 1000);
+                    const options = withTime 
+                        ? { dateStyle: 'medium', timeStyle: 'short' } 
+                        : { dateStyle: 'medium' };
+                    return date.toLocaleString('id-ID', options);
+                };
+
+                const dragStart = (index) => event.dataTransfer.setData('text/plain', index);
+                const drop = (targetIndex) => {
+                    const sourceIndex = event.dataTransfer.getData('text/plain');
+                    const item = settings.value.homepageLayout.splice(sourceIndex, 1)[0];
+                    settings.value.homepageLayout.splice(targetIndex, 0, item);
+                };
+                
+                const addCustomSection = () => {
+                    settings.value.homepageLayout.push({
+                        id: 'custom-' + Date.now(),
+                        title: 'Seksi Kustom Baru',
+                        visible: true,
+                        novelIds: []
+                    });
+                };
+                
+                const openNovelSelectionModal = (index) => {
+                    const section = settings.value.homepageLayout[index];
+                    modals.value.selectNovels = {
+                        show: true,
+                        sectionIndex: index,
+                        sectionTitle: section.title,
+                        selectedIds: section.novelIds ? [...section.novelIds] : [],
+                        searchQuery: ''
+                    };
+                };
+
+                const saveNovelSelection = () => {
+                    const { sectionIndex, selectedIds } = modals.value.selectNovels;
+                    if (sectionIndex > -1) {
+                        settings.value.homepageLayout[sectionIndex].novelIds = selectedIds;
+                    }
+                    modals.value.selectNovels.show = false;
+                };
+
+                const openAdHistoryModal = (user) => {
+                    const userHistory = adViewLogs.value
+                        .filter(log => log.userId === user.id)
+                        .map(log => {
+                            let detail = '-';
+                            if (log.adType === 'novel' && log.novelId) {
+                                const novel = allNovels.value.find(n => n.id === log.novelId);
+                                detail = novel ? `Novel: "${novel.title}"` : `Novel ID: ${log.novelId}`;
+                            } else if (log.adType === 'profile') {
+                                detail = 'Halaman Profil';
+                            } else if (log.adType === 'relatim') {
+                                detail = 'Iklan Relatim';
+                            }
+                            return { ...log, detail };
+                        });
+                    
+                    modals.value.adHistory = {
+                        show: true,
+                        user: user,
+                        history: userHistory
+                    };
+                };
+
+                // Lifecycle Hooks & Watchers
+                onMounted(() => {
+                    onAuthStateChanged(auth, async (user) => {
+                        authChecked.value = true;
+                        if (user) {
+                            const userDocRef = doc(db, "users", user.uid);
+                            const userDocSnap = await getDoc(userDocRef);
+                            if (userDocSnap.exists() && userDocSnap.data().role === 'admin') {
+                                currentUser.value = { uid: user.uid, ...userDocSnap.data() };
+                                isAdmin.value = true;
+                                await fetchAllData();
+                                 const initialView = window.location.hash.substring(1) || 'dashboard';
+                                setView(initialView);
+                            } else {
+                                isAdmin.value = false;
+                                currentUser.value = user;
+                            }
+                        } else {
+                            currentUser.value = null;
+                            isAdmin.value = false;
+                        }
+                        lucide.createIcons();
+                    });
+                });
+                
+                watch(() => settings.value.homepageLayout, () => {
+                    if (initialLayoutLoaded) {
+                        isLayoutDirty.value = true;
+                    }
+                }, { deep: true });
+
+                watch(currentView, () => {
+                    Vue.nextTick(() => { lucide.createIcons(); });
+                });
+                 watch(modals, () => {
+                    Vue.nextTick(() => { lucide.createIcons(); });
+                }, { deep: true });
+                
+                function showToast(m){const t=document.createElement('div');t.className='fixed top-5 right-5 bg-slate-800 text-white text-sm py-2 px-4 rounded-lg shadow-lg z-50 transition-opacity duration-300 ease-in-out opacity-0';t.textContent=m;document.body.appendChild(t);requestAnimationFrame(()=>{t.classList.remove('opacity-0');t.classList.add('opacity-100')});setTimeout(()=>{t.classList.remove('opacity-100');t.classList.add('opacity-0');t.addEventListener('transitionend',()=>t.remove())},3000)}
+
+                return {
+                    currentUser, isAdmin, authChecked, currentView, loginForm,
+                    allUsers, allNovels, stats, userSearchQuery, novelSearchQuery,
+                    settings, notificationForm, modals, finance,
+                    isLayoutDirty,
+                    filteredUsers, filteredNovels, recentNovels, filteredNovelsForSelection,
+                    setView, handleLogin, handleLogout, saveSettings, sendNotification, confirmBalanceUpdate,
+                    openUserEditModal, saveUserChanges, openNovelEditModal, saveNovelChanges,
+                    confirmDelete, executeDelete, formatTimestamp, dragStart, drop, openNovelSalesDetailModal,
+                    addCustomSection, openNovelSelectionModal, saveNovelSelection,
+                    openAdHistoryModal,
+                };
+            }
+        }).mount('#admin-app');
+    </script>
+</body>
+</html>
+
