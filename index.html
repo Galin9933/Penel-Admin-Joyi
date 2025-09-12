@@ -34,20 +34,20 @@
                     <p class="text-slate-600 mt-1">Panel Admin</p>
                 </div>
                 <div v-if="authChecked && !currentUser" id="login-form" class="bg-white shadow-xl rounded-lg px-8 pt-6 pb-8">
-                     <div class="mb-4">
-                        <label class="block text-slate-700 text-sm font-bold mb-2" for="email">Email</label>
-                        <input class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-slate-700 leading-tight focus:outline-none focus:ring-2 focus:ring-pink-400" id="email" type="email" placeholder="admin@example.com" v-model="loginForm.email">
-                    </div>
-                    <div class="mb-6">
-                        <label class="block text-slate-700 text-sm font-bold mb-2" for="password">Password</label>
-                        <input class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-slate-700 mb-3 leading-tight focus:outline-none focus:ring-2 focus:ring-pink-400" id="password" type="password" placeholder="******************" v-model="loginForm.password">
-                    </div>
-                    <p v-if="loginForm.error" class="text-red-500 text-xs italic mb-4 text-center">{{ loginForm.error }}</p>
-                    <div class="flex items-center justify-between">
-                        <button @click="handleLogin" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-bold py-2 px-4 rounded-lg focus:outline-none focus:shadow-outline" type="button">
-                            Masuk
-                        </button>
-                    </div>
+                        <div class="mb-4">
+                            <label class="block text-slate-700 text-sm font-bold mb-2" for="email">Email</label>
+                            <input class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-slate-700 leading-tight focus:outline-none focus:ring-2 focus:ring-pink-400" id="email" type="email" placeholder="admin@example.com" v-model="loginForm.email">
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-slate-700 text-sm font-bold mb-2" for="password">Password</label>
+                            <input class="shadow-sm appearance-none border rounded w-full py-2 px-3 text-slate-700 mb-3 leading-tight focus:outline-none focus:ring-2 focus:ring-pink-400" id="password" type="password" placeholder="******************" v-model="loginForm.password">
+                        </div>
+                        <p v-if="loginForm.error" class="text-red-500 text-xs italic mb-4 text-center">{{ loginForm.error }}</p>
+                        <div class="flex items-center justify-between">
+                            <button @click="handleLogin" class="w-full bg-pink-500 hover:bg-pink-600 text-white font-bold py-2 px-4 rounded-lg focus:outline-none focus:shadow-outline" type="button">
+                                Masuk
+                            </button>
+                        </div>
                 </div>
                  <div v-else-if="authChecked && currentUser && !isAdmin" class="text-center p-8 bg-white rounded-lg shadow-xl">
                     <i data-lucide="ban" class="w-16 h-16 text-red-500 mx-auto"></i>
@@ -233,7 +233,7 @@
                         <div class="bg-white rounded-xl shadow-sm p-6">
                             <h2 class="text-xl font-bold text-slate-700 mb-4">Papan Peringkat: Koin Perak</h2>
                              <div class="grid grid-cols-2 gap-4">
-                                <div>
+                                 <div>
                                     <p class="font-semibold text-sm mb-2">Pemberi Terbanyak (Penulis)</p>
                                      <ul class="space-y-2">
                                         <li v-for="user in finance.leaderboards.silverGivers" :key="user.id" class="flex justify-between items-center text-sm p-2 rounded-md bg-slate-50">
@@ -319,46 +319,79 @@
                                  <button @click="sendNotification" class="w-full bg-sky-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-sky-600">Kirim Notifikasi</button>
                             </div>
                         </div>
+
+                        <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2">
+                             <h2 class="text-xl font-bold text-slate-700 mb-4">Kelola Notifikasi Terkirim</h2>
+                             <div class="max-h-96 overflow-y-auto hide-scrollbar border rounded-lg">
+                                 <table class="w-full text-sm text-left text-slate-500">
+                                     <thead class="text-xs text-slate-700 uppercase bg-slate-50 sticky top-0">
+                                         <tr>
+                                             <th scope="col" class="px-6 py-3">Judul</th>
+                                             <th scope="col" class="px-6 py-3">Pesan</th>
+                                             <th scope="col" class="px-6 py-3">Target</th>
+                                             <th scope="col" class="px-6 py-3">Tanggal</th>
+                                             <th scope="col" class="px-6 py-3">Aksi</th>
+                                         </tr>
+                                     </thead>
+                                     <tbody>
+                                         <tr v-if="!allNotifications.length">
+                                             <td colspan="5" class="text-center p-6 text-slate-400">Belum ada notifikasi yang dikirim.</td>
+                                         </tr>
+                                         <tr v-for="notif in allNotifications" :key="notif.id" class="bg-white border-b hover:bg-slate-50">
+                                             <td class="px-6 py-4 font-medium text-slate-900">{{ notif.title }}</td>
+                                             <td class="px-6 py-4 max-w-xs truncate">{{ notif.message }}</td>
+                                             <td class="px-6 py-4 capitalize">{{ notif.target }}</td>
+                                             <td class="px-6 py-4 text-xs whitespace-nowrap">{{ formatTimestamp(notif.createdAt, true) }}</td>
+                                             <td class="px-6 py-4">
+                                                 <button @click="confirmDelete('notification', notif.id)" class="text-red-600 hover:text-red-700" title="Hapus Notifikasi">
+                                                     <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                                 </button>
+                                             </td>
+                                         </tr>
+                                     </tbody>
+                                 </table>
+                             </div>
+                        </div>
                         
                         <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2">
                              <h2 class="text-xl font-bold text-slate-700 mb-4">Pengaturan Iklan Profil</h2>
 
                              <div role="alert" class="rounded-lg border bg-blue-50 p-4 border-blue-400 text-blue-700 mb-6">
-                                <div class="flex items-start gap-4">
-                                    <i data-lucide="info" class="w-5 h-5"></i>
-                                    <div>
-                                        <h3 class="font-bold">Informasi Penting</h3>
-                                        <p class="text-sm">Panel admin ini hanya **menyimpan** data iklan ke database. Agar iklan dapat **tampil** di aplikasi utama (aplikasi pengguna), diperlukan perubahan kode oleh developer pada aplikasi utama tersebut untuk menampilkan format iklan gambar ini.</p>
-                                    </div>
-                                </div>
-                            </div>
+                                 <div class="flex items-start gap-4">
+                                     <i data-lucide="info" class="w-5 h-5"></i>
+                                     <div>
+                                         <h3 class="font-bold">Informasi Penting</h3>
+                                         <p class="text-sm">Panel admin ini hanya **menyimpan** data iklan ke database. Agar iklan dapat **tampil** di aplikasi utama (aplikasi pengguna), diperlukan perubahan kode oleh developer pada aplikasi utama tersebut untuk menampilkan format iklan gambar ini.</p>
+                                     </div>
+                                 </div>
+                             </div>
 
                              <div class="space-y-6">
-                                <div>
-                                    <h3 class="text-md font-bold text-slate-600">Slot Iklan Gambar (6 Slot)</h3>
-                                    <p class="text-xs text-slate-500 mb-2">Iklan ini akan muncul di halaman profil pengguna. Isian berupa URL gambar, judul, dan deskripsi.</p>
-                                    <div class="space-y-6">
-                                        <div v-for="(ad, index) in settings.ads.profileAds" :key="index" class="border p-4 rounded-lg bg-slate-50">
-                                            <h4 class="font-semibold mb-2 text-slate-600">Slot Iklan {{ index + 1 }}</h4>
-                                            <div class="space-y-2">
-                                                <div>
-                                                    <label class="text-sm font-medium">URL Gambar Iklan</label>
-                                                    <input type="url" v-model="ad.imageUrl" placeholder="https://example.com/gambar.png" class="mt-1 w-full p-2 border rounded-md text-sm">
-                                                </div>
-                                                <div>
-                                                    <label class="text-sm font-medium">Judul Iklan</label>
-                                                    <input type="text" v-model="ad.title" placeholder="Judul singkat iklan..." class="mt-1 w-full p-2 border rounded-md text-sm">
-                                                </div>
-                                                <div>
-                                                    <label class="text-sm font-medium">Deskripsi Iklan</label>
-                                                    <textarea v-model="ad.description" rows="2" placeholder="Deskripsi singkat..." class="mt-1 w-full p-2 border rounded-md text-sm"></textarea>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <button @click="saveSettings('ads')" class="w-full bg-pink-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-pink-600">Simpan Pengaturan Iklan Profil</button>
-                            </div>
+                                 <div>
+                                     <h3 class="text-md font-bold text-slate-600">Slot Iklan Gambar (6 Slot)</h3>
+                                     <p class="text-xs text-slate-500 mb-2">Iklan ini akan muncul di halaman profil pengguna. Isian berupa URL gambar, judul, dan deskripsi.</p>
+                                     <div class="space-y-6">
+                                         <div v-for="(ad, index) in settings.ads.profileAds" :key="index" class="border p-4 rounded-lg bg-slate-50">
+                                             <h4 class="font-semibold mb-2 text-slate-600">Slot Iklan {{ index + 1 }}</h4>
+                                             <div class="space-y-2">
+                                                 <div>
+                                                     <label class="text-sm font-medium">URL Gambar Iklan</label>
+                                                     <input type="url" v-model="ad.imageUrl" placeholder="https://example.com/gambar.png" class="mt-1 w-full p-2 border rounded-md text-sm">
+                                                 </div>
+                                                 <div>
+                                                     <label class="text-sm font-medium">Judul Iklan</label>
+                                                     <input type="text" v-model="ad.title" placeholder="Judul singkat iklan..." class="mt-1 w-full p-2 border rounded-md text-sm">
+                                                 </div>
+                                                 <div>
+                                                     <label class="text-sm font-medium">Deskripsi Iklan</label>
+                                                     <textarea v-model="ad.description" rows="2" placeholder="Deskripsi singkat..." class="mt-1 w-full p-2 border rounded-md text-sm"></textarea>
+                                                 </div>
+                                             </div>
+                                         </div>
+                                     </div>
+                                 </div>
+                                 <button @click="saveSettings('ads')" class="w-full bg-pink-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-pink-600">Simpan Pengaturan Iklan Profil</button>
+                             </div>
                         </div>
 
                     </div>
@@ -434,7 +467,7 @@
                         </div>
                         <p v-else class="text-sm text-slate-400 text-center py-2">Novel ini belum memiliki bab.</p>
                     </div>
-                    </div>
+                     </div>
                 <div class="p-4 bg-slate-50 flex justify-end gap-3">
                     <button @click="modals.editNovel.show = false" class="bg-slate-200 font-semibold py-2 px-4 rounded-lg">Batal</button>
                     <button @click="saveNovelChanges" class="bg-pink-500 text-white font-semibold py-2 px-4 rounded-lg">Simpan</button>
@@ -449,6 +482,7 @@
                 <p class="text-sm text-slate-500 mt-2" v-if="modals.confirmDelete.type === 'ad_view'">Anda akan menghapus entri riwayat iklan ini secara permanen.</p>
                 <p class="text-sm text-slate-500 mt-2" v-else-if="modals.confirmDelete.type === 'layout_section'">Seksi ini akan dihapus dari layout. Anda perlu menyimpan perubahan agar permanen.</p>
                 <p class="text-sm text-slate-500 mt-2" v-else-if="modals.confirmDelete.type === 'chapter'">Bab ini akan dihapus secara permanen dari novel. Aksi ini tidak dapat dibatalkan.</p>
+                <p class="text-sm text-slate-500 mt-2" v-else-if="modals.confirmDelete.type === 'notification'">Notifikasi ini akan dihapus secara permanen dari sistem. Aksi ini tidak dapat dibatalkan.</p>
                 <p class="text-sm text-slate-500 mt-2" v-else>Aksi ini tidak dapat dibatalkan. Semua data terkait akan dihapus secara permanen.</p>
                  <div class="mt-6 flex justify-center gap-3">
                     <button @click="modals.confirmDelete.show = false" class="bg-slate-200 font-semibold py-2 px-6 rounded-lg">Batal</button>
@@ -590,6 +624,7 @@
 
                 const allUsers = ref([]);
                 const allNovels = ref([]);
+                const allNotifications = ref([]); // <-- STATE BARU
                 const balanceUpdateLogs = ref([]);
                 const adViewLogs = ref([]); 
                 const settings = ref({ 
@@ -689,6 +724,11 @@
                     onSnapshot(query(collection(db, "ad_views"), orderBy("timestamp", "desc")), (snapshot) => {
                         adViewLogs.value = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
                     });
+
+                    // <-- PENGAMBILAN DATA NOTIFIKASI BARU
+                    onSnapshot(query(collection(db, "notifications"), orderBy("createdAt", "desc")), (snapshot) => {
+                        allNotifications.value = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                    });
                     
                     const settingsDoc = await getDoc(doc(db, "settings", "ads"));
                     if(settingsDoc.exists()) {
@@ -755,7 +795,7 @@
                              const chaptersUnlocked = reader.unlockedChapters || [];
                              if (chaptersUnlocked.length > 0) {
                                 goldSpenders[reader.id] = { id: reader.id, penName: reader.penName, amount: (chaptersUnlocked.length * 10) };
-                            }
+                             }
                         });
                         
                         const alreadyUpdatedAmount = balanceUpdateLogs.value
@@ -826,14 +866,14 @@
                         let adEarnings = 0;
 
                          if (novel.monetizationModel === 'ads' && novel.clickCount > 0) {
-                            adEarnings = Math.floor((novel.clickCount || 0) / 1500) * ADS_RATE_PER_1500_VIEWS;
+                             adEarnings = Math.floor((novel.clickCount || 0) / 1500) * ADS_RATE_PER_1500_VIEWS;
                         }
 
                         allUsers.value.forEach(reader => {
                              (reader.unlockedChapters || []).forEach(chapterId => {
-                                if (novel.chapters && novel.chapters.some(c => c.id === chapterId)) {
-                                    coinEarnings += (10 * COIN_VALUE_RP * 0.5);
-                                }
+                                 if (novel.chapters && novel.chapters.some(c => c.id === chapterId)) {
+                                     coinEarnings += (10 * COIN_VALUE_RP * 0.5);
+                                 }
                             });
                         });
                         
@@ -872,8 +912,8 @@
                     try {
                         await addDoc(collection(db, "notifications"), {
                             title, message, target,
-                            read: false,
-                            createdAt: new Date()
+                            readBy: [], // Use this if you want to track read status per user
+                            createdAt: serverTimestamp() // Use server timestamp for consistency
                         });
                         showToast(`Notifikasi berhasil dikirim ke ${target}.`);
                         notificationForm.value = { title: '', message: '', target: 'all' };
@@ -954,7 +994,6 @@
                 const executeDelete = async () => {
                     const { type, id } = modals.value.confirmDelete;
 
-                    // ===== PERUBAHAN DIMULAI DI SINI =====
                     if (type === 'chapter') {
                         const { novelId, chapterId } = id;
                         const novelRef = doc(db, "novels", novelId);
@@ -984,8 +1023,7 @@
                         }
                         return;
                     }
-                    // ===== PERUBAHAN SELESAI DI SINI =====
-
+                    
                     if (type === 'layout_section') {
                         const index = id; // Di sini, 'id' sebenarnya adalah index
                         settings.value.homepageLayout.splice(index, 1);
@@ -993,11 +1031,25 @@
                         modals.value.confirmDelete = { show: false, type: '', id: '' };
                         return;
                     }
-
-                    let collectionName = `${type}s`;
-                    if (type === 'ad_view') {
-                        collectionName = 'ad_views';
+                    
+                    // <-- LOGIKA HAPUS NOTIFIKASI
+                    let collectionName;
+                    switch (type) {
+                        case 'novel':
+                            collectionName = 'novels';
+                            break;
+                        case 'ad_view':
+                            collectionName = 'ad_views';
+                            break;
+                        case 'notification':
+                            collectionName = 'notifications';
+                            break;
+                        default:
+                            showToast('Tipe data tidak dikenal.');
+                            modals.value.confirmDelete.show = false;
+                            return;
                     }
+                    
                     try {
                         await deleteDoc(doc(db, collectionName, id));
                         showToast(`Data ${type.replace('_', ' ')} berhasil dihapus.`);
@@ -1125,7 +1177,7 @@
 
                 return {
                     currentUser, isAdmin, authChecked, currentView, loginForm,
-                    allUsers, allNovels, stats, userSearchQuery, novelSearchQuery,
+                    allUsers, allNovels, allNotifications, stats, userSearchQuery, novelSearchQuery,
                     settings, notificationForm, modals, finance,
                     isLayoutDirty,
                     filteredUsers, filteredNovels, recentNovels, filteredNovelsForSelection,
